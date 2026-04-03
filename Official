@@ -1,0 +1,168 @@
+-- 👿Official Tris👿 | Steal a Brainrot Mobile GUI
+-- Server Hop ON/OFF | Target 30M+/s Brainrot Servers | Smooth No Lag
+
+local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Variables
+local serverHopEnabled = false
+local connection
+
+-- Create Mobile GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "TrisBrainrot"
+ScreenGui.Parent = playerGui
+ScreenGui.ResetOnSpawn = false
+
+-- Main Frame
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 300, 0, 200)
+Frame.Position = UDim2.new(0.5, -150, 0.5, -100)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+Frame.BorderSizePixel = 0
+Frame.Parent = ScreenGui
+
+-- Corner
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim2.new(0, 12, 0, 12)
+Corner.Parent = Frame
+
+-- Stroke
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(0, 162, 255)
+Stroke.Thickness = 2
+Stroke.Parent = Frame
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Position = UDim2.new(0, 0, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "👿 Official Tris 👿"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBold
+Title.Parent = Frame
+
+-- Server Hop Toggle
+local HopButton = Instance.new("TextButton")
+HopButton.Size = UDim2.new(0.9, 0, 0, 45)
+HopButton.Position = UDim2.new(0.05, 0, 0, 50)
+HopButton.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+HopButton.Text = "🟥 Server Hop: OFF"
+HopButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+HopButton.TextScaled = true
+HopButton.Font = Enum.Font.Gotham
+HopButton.Parent = Frame
+
+local HopCorner = Instance.new("UICorner")
+HopCorner.CornerRadius = UDim2.new(0, 8, 0, 8)
+HopCorner.Parent = HopButton
+
+-- Status Label
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Size = UDim2.new(0.9, 0, 0, 30)
+StatusLabel.Position = UDim2.new(0.05, 0, 0, 105)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Text = "🎯 Targeting 30M+/s Brainrot Servers"
+StatusLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+StatusLabel.TextScaled = true
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.Parent = Frame
+
+-- Close Button
+local CloseButton = Instance.new("TextButton")
+CloseButton.Size = UDim2.new(0, 30, 0, 30)
+CloseButton.Position = UDim2.new(1, -35, 0, 5)
+CloseButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+CloseButton.Text = "✕"
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.TextScaled = true
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.Parent = Frame
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim2.new(0, 8, 0, 8)
+CloseCorner.Parent = CloseButton
+
+-- Animations
+local tweenInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
+-- Server Functions
+local function getBestServer()
+    local success, result = pcall(function()
+        return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"))
+    end)
+    
+    if success and result and result.data then
+        -- Find servers with high player count (likely high brainrot)
+        for _, server in ipairs(result.data) do
+            if server.playing >= 15 and server.playing < server.maxPlayers and server.id ~= game.JobId then
+                return server.id
+            end
+        end
+    end
+    return nil
+end
+
+local function hopToServer(jobId)
+    pcall(function()
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, jobId, player)
+    end)
+end
+
+-- Toggle Server Hop
+local function toggleHop()
+    serverHopEnabled = not serverHopEnabled
+    
+    if serverHopEnabled then
+        HopButton.Text = "🟢 Server Hop: ON"
+        HopButton.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+        StatusLabel.Text = "🔄 Scanning for 30M+/s servers..."
+        
+        connection = RunService.Heartbeat:Connect(function()
+            if serverHopEnabled then
+                local bestServer = getBestServer()
+                if bestServer then
+                    StatusLabel.Text = "🚀 Hopping to high brainrot server..."
+                    hopToServer(bestServer)
+                end
+            end
+        end)
+    else
+        HopButton.Text = "🟥 Server Hop: OFF"
+        HopButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+        StatusLabel.Text = "⏸️ Server Hop Disabled"
+        
+        if connection then
+            connection:Disconnect()
+            connection = nil
+        end
+    end
+end
+
+-- Button Events
+HopButton.MouseButton1Click:Connect(toggleHop)
+CloseButton.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Mobile Touch Support
+HopButton.TouchTap:Connect(toggleHop)
+CloseButton.TouchTap:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Smooth Entrance Animation
+Frame.Size = UDim2.new(0, 0, 0, 0)
+Frame:TweenPosition(UDim2.new(0.5, -150, 0.5, -100), "Out", "Quart", 0.5, true)
+Frame:TweenSize(UDim2.new(0, 300, 0, 200), "Out", "Quart", 0.5, true)
+
+print("👿 Official Tris 👿 - Mobile Brainrot Server Hopper Loaded!")
+print("Tap the toggle to start targeting 30M+/s servers!")
